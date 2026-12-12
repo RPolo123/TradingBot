@@ -1,0 +1,19 @@
+# RPC endpoint (a dedicated provider like Helius/QuickNode is strongly recommended)
+rpc_url: "https://api.mainnet-beta.solana.com"
+
+# One wallet address per line
+wallets_file: "wallets.txt"
+
+poll_interval_sec: 5
+
+# PAPER by default. Set to true only after you've watched paper results.
+live_trading: false
+keypair_path: "keypair.json"   # only used when live_trading is true
+
+# Sizing / risk
+buy_amount_sol: 0.05        # fixed SOL spent per copied buy
+max_open_positions: 5
+min_wallet_buy_sol: 0.2     # ignore tiny buys by the tracked wallet
+slippage_bps: 300
+copy_sells: true            # mirror the wallet's sells (sell same % you hold)
+stop_loss_pct: 30           # 0 disables (checked on wallet activity only)
