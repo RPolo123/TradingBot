@@ -1,13 +1,30 @@
 """Dev-wallet copy-trading bot. Run: python bot.py"""
-import time, yaml
+import re, time, yaml
 from pathlib import Path
+from solders.pubkey import Pubkey
 from tradingbot.scanner import Scanner
 from tradingbot.executor import Executor, Portfolio
 
 
 def load_wallets(path):
-    return [l.strip() for l in Path(path).read_text().splitlines()
-            if l.strip() and not l.startswith("#")]
+    """Read valid Solana addresses; report and skip anything else."""
+    wallets = []
+    for n, line in enumerate(Path(path).read_text(encoding="utf-8-sig").splitlines(), 1):
+        line = line.split("#")[0].strip()
+        if not line:
+            continue
+        found = False
+        for tok in re.split(r"[\s,;]+", line):
+            try:
+                Pubkey.from_string(tok)
+            except Exception:
+                continue
+            if tok not in wallets:
+                wallets.append(tok)
+            found = True
+        if not found:
+            print(f"wallets.txt line {n}: not a valid address, skipped -> {line[:50]}")
+    return wallets
 
 
 def main():

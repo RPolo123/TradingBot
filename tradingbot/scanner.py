@@ -71,20 +71,28 @@ class Scanner:
     def poll(self) -> list[Signal]:
         out: list[Signal] = []
         for w in self.wallets:
-            opts = {"limit": 20}
-            first_run = w not in self.last_sig
-            if not first_run:
-                opts["until"] = self.last_sig[w]
-            sigs = self._call("getSignaturesForAddress", [w, opts])
-            if not sigs:
+            try:
+                out += self._poll_wallet(w)
+            except Exception as e:
+                print(f"error on {w[:6]}...: {e}")
+        return out
+
+    def _poll_wallet(self, w: str) -> list[Signal]:
+        out: list[Signal] = []
+        opts = {"limit": 20}
+        first_run = w not in self.last_sig
+        if not first_run:
+            opts["until"] = self.last_sig[w]
+        sigs = self._call("getSignaturesForAddress", [w, opts])
+        if not sigs:
+            return out
+        self.last_sig[w] = sigs[0]["signature"]
+        if first_run:
+            return out  # baseline only: never copy historical trades
+        for s in reversed(sigs):  # oldest first
+            if s.get("err"):
                 continue
-            self.last_sig[w] = sigs[0]["signature"]
-            if first_run:
-                continue  # baseline only: never copy historical trades
-            for s in reversed(sigs):  # oldest first
-                if s.get("err"):
-                    continue
-                tx = self._call("getTransaction", [s["signature"], {
-                    "encoding": "jsonParsed", "maxSupportedTransactionVersion": 0}])
-                out += parse_signals(tx, w, s["signature"])
+            tx = self._call("getTransaction", [s["signature"], {
+                "encoding": "jsonParsed", "maxSupportedTransactionVersion": 0}])
+            out += parse_signals(tx, w, s["signature"])
         return out
